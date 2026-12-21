@@ -168,8 +168,27 @@ async def report_detail(rid: str,user=Depends(current_user)):
     report=await db.lab_reports.find_one({"_id":oid,"user_id":user["_id"]},{"text":0})
     if not report: raise HTTPException(404,"Report not found")
     rows=await db.test_results.find({"report_id":oid,"user_id":user["_id"]}).to_list(500)
-    explanations=await db.ai_explanations.find({"report_id":oid,"user_id":user["_id"],"superseded":{"$ne":True}},{"_id":0,"explanations":1,"created_at":1}).sort("created_at",-1).to_list(20)
+    explanations=await db.ai_explanations.find({"report_id":oid,"user_id":user["_id"],"superseded":{"$ne":True}},{"_id":0,"explanations":1,"language":1,"created_at":1}).sort("created_at",-1).to_list(20)
     return {"report":out(report),"test_results":[out(x) for x in rows],"explanations":explanations,"disclaimer":DISCLAIMER}
+
+@app.get("/api/reports/{rid}/comparison")
+async def report_comparison(rid: str,user=Depends(current_user)):
+    try: oid=ObjectId(rid)
+    except Exception: raise HTTPException(404,"Report not found")
+    current=await db.lab_reports.find_one({"_id":oid,"user_id":user["_id"]})
+    if not current: raise HTTPException(404,"Report not found")
+    previous=await db.lab_reports.find({"user_id":user["_id"],"created_at":{"$lt":current["created_at"]}}).sort("created_at",-1).to_list(200)
+    previous_by_id={report["_id"]:report for report in previous}
+    old_rows=await db.test_results.find({"report_id":{"$in":list(previous_by_id)},"user_id":user["_id"]}).to_list(100000) if previous_by_id else []
+    current_rows=await db.test_results.find({"report_id":oid,"user_id":user["_id"]}).to_list(500)
+    comparisons=[]
+    for row in current_rows:
+        match=next((old for old in old_rows if old.get("test_name","").strip().casefold()==row.get("test_name","").strip().casefold() and old.get("unit","").strip().casefold()==row.get("unit","").strip().casefold()),None)
+        if match:
+            old=match
+            report=previous_by_id[old["report_id"]]
+            comparisons.append({"test_name":row.get("test_name"),"unit":row.get("unit",""),"current_value":row.get("value"),"previous_value":old.get("value"),"current_status":row.get("status","unknown"),"previous_status":old.get("status","unknown"),"previous_report_name":report.get("name","Previous report"),"previous_report_date":report.get("created_at")})
+    return {"comparisons":comparisons}
 
 @app.post("/api/reports/{rid}/reanalyze")
 async def reanalyze_report(rid: str,user=Depends(current_user)):
@@ -239,8 +258,9 @@ async def ai_explain(body: dict,user=Depends(current_user)):
             raise HTTPException(422,"Each result must include a valid test name")
         for field in ("unit","reference_range","status"):
             if field in item and (not isinstance(item[field],str) or len(item[field])>120): raise HTTPException(422,f"Invalid {field}")
-    response=await explain(results)
+    language=body.get("language", "English")
+    response=await explain(results, language)
     if report_id:
-        await db.ai_explanations.insert_one({"user_id":user["_id"],"report_id":oid,"explanations":response["explanations"],"created_at":datetime.now(timezone.utc)})
+        await db.ai_explanations.insert_one({"user_id":user["_id"],"report_id":oid,"language":language,"explanations":response["explanations"],"created_at":datetime.now(timezone.utc)})
     return response
 

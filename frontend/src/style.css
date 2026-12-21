@@ -63,3 +63,65 @@
   .menu-shade { position: fixed; inset: 0; background: #16243a40; z-index: 4; }
   .menu-open .sidebar { box-shadow: 4px 0 24px #182d481a; }
 }
+
+.brand-logo{width:42px;height:42px;object-fit:cover;object-position:center;border-radius:9px}.authbrand .brand-logo{width:58px;height:48px;object-fit:cover}
+
+
+
+.language-select{display:flex;align-items:center;gap:7px;font-size:11px;color:#647187}.language-select select{height:34px;border:1px solid #dfe5ed;border-radius:6px;padding:0 8px;background:#fff;color:#263b58}.comparison-block{margin:18px 0}.comparison-block h3{margin:0 0 5px;font-size:14px}.comparison-block>p{margin:0 0 12px;color:#8792a3;font-size:11px}
+
+@media(min-width:701px){.explainfeatures{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* Improve readability and give medical workflow icons more visual weight. */
+:root{font-size:16px}
+body{font-size:16px}
+.pagetitle .eyebrow,.pagetitle .kicker{font-size:12px;letter-spacing:1.5px}
+.pagetitle h1{font-size:clamp(27px,2.1vw,34px);line-height:1.2}
+.pagetitle p,.pagetitle .sub{font-size:16px;line-height:1.55}
+.workflow-panel{padding:22px 23px 23px;border-radius:15px}
+.workflow-heading{margin-bottom:17px}
+.workflow-heading h2{font-size:19px}
+.workflow-progress{font-size:12px;padding:8px 13px}
+.workflow-grid{gap:12px}
+.workflow-step{min-height:98px;gap:13px;padding:15px;border-radius:11px}
+.workflow-icon{height:44px;width:44px;flex-basis:44px;border-radius:12px;background:linear-gradient(145deg,#f4f7fb,#e8eef6);box-shadow:inset 0 1px #fff,0 3px 8px #243b5a12}
+.workflow-step.active .workflow-icon{background:linear-gradient(145deg,#e9f3ff,#d5e8ff);box-shadow:inset 0 1px #fff,0 4px 10px #3678d522}
+.workflow-step.done .workflow-icon{background:linear-gradient(145deg,#e9f8f0,#d5f0e2);box-shadow:inset 0 1px #fff,0 4px 10px #34845d18}
+.workflow-icon svg{width:25px;height:25px;stroke-width:2.25;filter:drop-shadow(0 1px 1px #ffffffa8)}
+.workflow-step-copy{gap:6px;padding-top:2px}
+.workflow-step-copy b{font-size:14px;line-height:1.4}
+.workflow-step-copy span{font-size:12px;line-height:1.5}
+.uploadzone{min-height:300px;padding:30px}
+.upload-icon{height:64px;width:64px;border-radius:18px;background:linear-gradient(145deg,#eff6ff,#dceaff);box-shadow:inset 0 1px #fff,0 8px 20px #397ce826}
+.upload-icon svg{width:32px;height:32px;stroke-width:2.3;filter:drop-shadow(0 2px 2px #397ce822)}
+.uploadzone h2{font-size:21px}
+.uploadzone>p{font-size:15px}
+.uploadzone .choose{font-size:14px;padding:12px 18px}
+.uploadzone .fineprint{font-size:12px}
+.uploadhelp h3{font-size:17px}
+.uploadhelp p,.uploadhelp li{font-size:14px;line-height:1.65}
+.uploadhelp .notice{font-size:13px;line-height:1.5}
+.panel{font-size:15px}
+.panel h2{font-size:18px}
+.panel p{font-size:14px;line-height:1.55}
+.primary,.secondary,.dangerbutton{font-size:14px}
+input,select,textarea{font-size:15px}
+.workflow-icon,.upload-icon,.helpicon,.fileicon,.staticon{color:#367cdb}
+.helpicon{background:linear-gradient(145deg,#e9f8f3,#d9f1e8);box-shadow:inset 0 1px #fff,0 5px 12px #23805b18}
+.helpicon svg,.fileicon svg,.staticon svg{stroke-width:2.3;filter:drop-shadow(0 1px 1px #ffffffa0)}
+@media(max-width:700px){.pagetitle h1{font-size:26px}.pagetitle p,.pagetitle .sub{font-size:15px}.workflow-panel{padding:17px 14px}.workflow-heading h2{font-size:17px}.workflow-step{min-height:78px}.workflow-step-copy b{font-size:14px}.workflow-step-copy span{font-size:12px}.uploadzone{padding:24px 16px}}
+
+/* Larger type on the explainer page */
+.crumb{font-size:14px}
+.explainhero{gap:18px;padding:18px 0 26px}
+.explainhero h2{font-size:22px;line-height:1.35}
+.explainhero p{font-size:16px;line-height:1.55}
+.explainfeatures{gap:14px;margin:12px 0 26px}
+.explainfeatures>div{padding:18px;gap:11px;border-radius:10px}
+.explainfeatures svg{width:30px;height:30px;stroke-width:2.2}
+.explainfeatures b{font-size:15px;line-height:1.4}
+.explainfeatures span{font-size:14px;line-height:1.55;color:#66758b}
+.explainpanel>.primary{font-size:16px;padding:14px 18px}
+.disclaimer{font-size:12px;line-height:1.6;color:#6f7e92}
+.disclaimer.inline{font-size:12px}
+@media(max-width:700px){.explainhero h2{font-size:20px}.explainhero p{font-size:15px}.explainfeatures b{font-size:15px}.explainfeatures span{font-size:14px}.disclaimer{font-size:11px}}
