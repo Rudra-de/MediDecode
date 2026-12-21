@@ -1,9 +1,14 @@
+from functools import cache
 from motor.motor_asyncio import AsyncIOMotorClient, AsyncIOMotorGridFSBucket
 from .core.config import settings
 
 client = AsyncIOMotorClient(settings.mongodb_url, serverSelectionTimeoutMS=5000)
 db = client[settings.database_name]
-files = AsyncIOMotorGridFSBucket(db, bucket_name="report_files")
+
+@cache
+def get_files():
+    # Motor needs a running event loop when constructing the bucket.
+    return AsyncIOMotorGridFSBucket(db, bucket_name="report_files")
 
 async def ensure_indexes():
     await db.users.create_index("email", unique=True)

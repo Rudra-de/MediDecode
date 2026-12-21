@@ -19,12 +19,17 @@ def status_for(value, reference):
     if value is None or not reference:
         return "not_available"
     normalized = reference.replace(",", "")
+    normalized = re.sub(r"(?<=\d)-(?=\d)", " – ", normalized)
     nums = re.findall(NUMBER, normalized)
     if len(nums) >= 2:
         low, high = map(float, nums[:2])
         return "low" if value < low else "high" if value > high else "normal"
     if len(nums) == 1:
         boundary = float(nums[0])
+        if re.match(r"below\b", normalized, re.I):
+            return "high" if value >= boundary else "normal"
+        if re.match(r"above\b", normalized, re.I):
+            return "low" if value <= boundary else "normal"
         if re.search(r"<|\u2264|less than", normalized, re.I):
             return "high" if value > boundary else "normal"
         if re.search(r">|\u2265|greater than", normalized, re.I):
@@ -80,13 +85,37 @@ def _row_from_line(line):
     return None
 
 
+def _split_cell_rows(text):
+    # Some PDFs emit one line per cell, with an optional fifth flag column.
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    for i in range(len(lines) - 3):
+        if not re.fullmatch(r"test(?: name)? (?:example )?result units? (?:(?:illustrative|example) )?reference (?:interval|range)",
+                            " ".join(lines[i:i+4]), re.I):
+            continue
+        flagged = i+4 < len(lines) and lines[i+4].casefold() in {"flag", "status"}
+        width = 5 if flagged else 4
+        for j in range(i+width, len(lines)-width+1, width):
+            name, raw, unit, reference = lines[j:j+4]
+            if not re.fullmatch(r"-?\d+(?:,\d{3})*(?:\.\d+)?", raw):
+                break
+            if not re.search("[a-z]", name, re.I) or len(name)>70 or len(unit)>40:
+                break
+            value = float(raw.replace(",", ""))
+            flag = lines[j+4].casefold() if flagged else ""
+            status = flag if flag in {"normal", "high", "low", "borderline"} else status_for(value, reference)
+            yield dict(test_name=name, value=value, unit=unit, reference_range=reference,
+                       status=status, explanation="")
+
+
 def parse_pdf_text(text: str):
     """Extract conservative result rows from common text-based lab table layouts.
 
     A test value is retained when present even if its reference range is absent.
     No reference interval is inferred or supplied by this parser.
     """
-    rows = []
+    rows = list(_split_cell_rows(text))
+    if rows:
+        return rows
     seen = set()
     in_lab_table = False
     lines = text.splitlines()

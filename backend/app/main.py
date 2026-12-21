@@ -14,7 +14,7 @@ from pymongo.errors import DuplicateKeyError
 from PIL import Image, ImageDraw, ImageFont
 import fitz
 from .core.config import settings
-from .database import db, ensure_indexes, client, files
+from .database import db, ensure_indexes, client, get_files
 from .security import current_user, hash_password, verify_password, issue_token, oauth, token_fingerprint
 from .services.labs import parse_pdf_text, status_for, DISCLAIMER
 from .services.time_utils import is_expired
@@ -118,7 +118,7 @@ async def delete_account(body: dict,user=Depends(current_user)):
     uid=user["_id"]
     async for report in db.lab_reports.find({"user_id":uid},{"file_id":1}):
         if report.get("file_id"):
-            try: await files.delete(report["file_id"])
+            try: await get_files().delete(report["file_id"])
             except Exception: pass
     for c in [db.lab_reports,db.test_results,db.ai_explanations,db.user_sessions,db.audit_logs]: await c.delete_many({"user_id":uid})
     await db.users.delete_one({"_id":uid}); return {"message":"Account and associated data deleted"}
@@ -146,7 +146,7 @@ async def upload_report(file: UploadFile=File(...),user=Depends(current_user)):
         except Exception: text=""
     if not text.strip(): raise HTTPException(422,"No readable text was found. For scanned PDFs, install Tesseract OCR and make it available to the backend.")
     results=parse_pdf_text(text)
-    file_id=await files.upload_from_stream((file.filename or "lab-report.pdf")[:255],data,metadata={"user_id":str(user["_id"]),"content_type":"application/pdf"})
+    file_id=await get_files().upload_from_stream((file.filename or "lab-report.pdf")[:255],data,metadata={"user_id":str(user["_id"]),"content_type":"application/pdf"})
     rid=(await db.lab_reports.insert_one({"user_id":user["_id"],"name":(file.filename or "Lab report")[:255],"file_id":file_id,"created_at":datetime.now(timezone.utc),"status":"analyzed" if results else "needs_review","text":text[:100000],"test_count":len(results)})).inserted_id
     if results: await db.test_results.insert_many([{**r,"user_id":user["_id"],"report_id":rid,"created_at":datetime.now(timezone.utc)} for r in results])
     return {"id":str(rid),"name":file.filename,"test_results":results,"status":"analyzed" if results else "needs_review","disclaimer":DISCLAIMER}
@@ -168,7 +168,7 @@ async def report_detail(rid: str,user=Depends(current_user)):
     report=await db.lab_reports.find_one({"_id":oid,"user_id":user["_id"]},{"text":0})
     if not report: raise HTTPException(404,"Report not found")
     rows=await db.test_results.find({"report_id":oid,"user_id":user["_id"]}).to_list(500)
-    explanations=await db.ai_explanations.find({"report_id":oid,"user_id":user["_id"]},{"_id":0,"explanations":1,"created_at":1}).sort("created_at",-1).to_list(20)
+    explanations=await db.ai_explanations.find({"report_id":oid,"user_id":user["_id"],"superseded":{"$ne":True}},{"_id":0,"explanations":1,"created_at":1}).sort("created_at",-1).to_list(20)
     return {"report":out(report),"test_results":[out(x) for x in rows],"explanations":explanations,"disclaimer":DISCLAIMER}
 
 @app.post("/api/reports/{rid}/reanalyze")
@@ -192,7 +192,7 @@ async def report_file(rid: str,user=Depends(current_user)):
     except Exception: raise HTTPException(404,"Report not found")
     report=await db.lab_reports.find_one({"_id":oid,"user_id":user["_id"]})
     if not report or not report.get("file_id"): raise HTTPException(404,"Original PDF is unavailable")
-    try: stream=await files.open_download_stream(report["file_id"])
+    try: stream=await get_files().open_download_stream(report["file_id"])
     except Exception: raise HTTPException(404,"Original PDF is unavailable")
     async def chunks():
         while chunk:=await stream.readchunk(): yield chunk
@@ -219,7 +219,7 @@ async def delete_report(rid: str,user=Depends(current_user)):
     result=await db.lab_reports.delete_one({"_id":oid,"user_id":user["_id"]})
     if not result.deleted_count: raise HTTPException(404,"Report not found")
     if report.get("file_id"):
-        try: await files.delete(report["file_id"])
+        try: await get_files().delete(report["file_id"])
         except Exception: pass
     await db.test_results.delete_many({"report_id":oid,"user_id":user["_id"]}); await db.ai_explanations.delete_many({"report_id":oid,"user_id":user["_id"]}); return {"message":"Report deleted"}
 

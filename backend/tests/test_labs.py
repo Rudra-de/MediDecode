@@ -74,3 +74,34 @@ def test_expiration_handles_mongodb_naive_utc_datetime():
     now = datetime(2026, 12, 21, 12, tzinfo=timezone.utc)
     assert is_expired(datetime(2026, 12, 21, 11), now)
     assert not is_expired(datetime(2026, 12, 21, 13), now)
+
+def test_split_pdf_cells_exclude_metadata_and_notes():
+    header = "Test\nResult\nUnit\nIllustrative reference interval\n"
+    rows = parse_pdf_text("Page 1\nDEMO-2026-001\n" + header +
+                          "WBC Count\n7,200\ncells/uL\n4,000-11,000\nNotes for 2 months\n" +
+                          header + "Example\n103\nU\nBelow 100\n")
+    assert [(r["test_name"], r["value"], r["status"]) for r in rows] == [
+        ("WBC Count", 7200, "normal"), ("Example", 103, "high")]
+
+def test_five_column_sample_preserves_printed_flags():
+    text = """Page 1
+DEMO-2026-002
+Test
+Example result
+Unit
+Example reference interval
+Flag
+Hemoglobin
+11.2
+g/dL
+12.0-15.5
+BORDERLINE
+WBC Count
+12,400
+cells/uL
+4,000-11,000
+HIGH
+Page 2"""
+    rows = parse_pdf_text(text)
+    assert [(r["test_name"], r["value"], r["status"]) for r in rows] == [
+        ("Hemoglobin", 11.2, "borderline"), ("WBC Count", 12400, "high")]
