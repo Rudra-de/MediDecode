@@ -43,12 +43,12 @@ async def health():
 class Signup(BaseModel):
     name: str=Field(min_length=1,max_length=100)
     email: EmailStr
-    password: str=Field(min_length=10,max_length=128)
+    password: str=Field(min_length=8,max_length=128)
     captcha_token: str=""
     captcha_id: str=""
 class Login(BaseModel): email: EmailStr; password: str; captcha_token: str=""; captcha_id: str=""
 class Manual(BaseModel): test_name: str=Field(min_length=1,max_length=120); value: float; unit: str=Field(default="",max_length=40); reference_range: str=Field(default="",max_length=100); notes: str=Field(default="",max_length=1000)
-class PasswordChange(BaseModel): current_password: str=Field(min_length=1,max_length=128); new_password: str=Field(min_length=10,max_length=128)
+class PasswordChange(BaseModel): current_password: str=Field(min_length=1,max_length=128); new_password: str=Field(min_length=8,max_length=128)
 
 def captcha_digest(answer: str) -> str:
     return hashlib.sha256(answer.strip().encode("ascii",errors="ignore")).hexdigest()

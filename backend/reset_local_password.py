@@ -19,10 +19,10 @@ async def main():
             print("No account with that email exists in the database configured for this backend.")
             return
 
-        password = getpass("New password (10 to 128 characters): ")
+        password = getpass("New password (8 to 128 characters): ")
         confirmation = getpass("Confirm new password: ")
-        if not 10 <= len(password) <= 128:
-            print("Password must be between 10 and 128 characters.")
+        if not 8 <= len(password) <= 128:
+            print("Password must be between 8 and 128 characters.")
             return
         if password != confirmation:
             print("Passwords did not match; no changes were made.")
